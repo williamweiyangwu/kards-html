@@ -755,7 +755,7 @@
   <div id="fit">
     <div id="stage">
       <header>
-        <h1>KARDS LITE<span style="font-size:9px;color:#7d865f;vertical-align:top;margin-left:6px;">v37</span></h1>
+        <h1>KARDS LITE<span style="font-size:9px;color:#7d865f;vertical-align:top;margin-left:6px;">v38</span></h1>
         <div id="turnbar">Player 1's Turn</div>
       </header>
 
@@ -2576,9 +2576,8 @@ function lpLeave() {
   if (NET && NET.id === 0 && MQ.connected) mqClear("kards6/rooms/" + NET.code);
   if (NET) { stopPoll(); NET = null; }
   stopRoomWatch();
-  startRoomWatch();
   status("");
-  lobbyPageRender();
+  openLobbyPage();
 }
 
 function lobbyNameVal(def) {
@@ -2857,6 +2856,8 @@ function hostGame() {
   NET = { code: genCode(), id: 0, sess: genSess(), ver: 0, meName: name, foeName: "", f: FACTION, foeF: "", started: false, lastHeard: Date.now() };
   S = { cur: NET.id, turn: NET.id, over: false, winner: 0, attackSel: null, readyOrder: null, started: false, overShown: false, pub: { hand: [0, 0], deck: [0, 0] } };
   S.players = [freshPlayer(), freshPlayer()];
+  // Leave the full-screen lobby hub so the waiting room is fully visible.
+  if (LOBBY_OPEN) closeLobbyPage();
   updateOnlineWaiting();
   status("Connecting to relay...");
   mqConnect();
@@ -2870,6 +2871,8 @@ function joinGame() {
   NET = { code: code, id: 1, sess: genSess(), ver: 0, meName: name, foeName: "", f: FACTION, foeF: "", started: false, lastHeard: Date.now() };
   S = { cur: NET.id, turn: NET.id, over: false, winner: 0, attackSel: null, readyOrder: null, started: false, overShown: false, pub: { hand: [0, 0], deck: [0, 0] } };
   S.players = [freshPlayer(), freshPlayer()];
+  // Leave the full-screen lobby hub so the waiting room is fully visible.
+  if (LOBBY_OPEN) closeLobbyPage();
   updateOnlineWaiting();
   status("Connecting to relay...");
   mqConnect();
