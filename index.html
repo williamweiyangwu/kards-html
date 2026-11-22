@@ -757,7 +757,7 @@
   <div id="fit">
     <div id="stage">
       <header>
-        <h1>KARDS LITE<span style="font-size:9px;color:#7d865f;vertical-align:top;margin-left:6px;">v39</span></h1>
+        <h1>KARDS LITE<span style="font-size:9px;color:#7d865f;vertical-align:top;margin-left:6px;">v40</span></h1>
         <div id="turnbar">Player 1's Turn</div>
       </header>
 
@@ -2615,6 +2615,7 @@ function stopRoomWatch() {
 
 var ROOMS = {};
 var BROWSE = false;
+var ROOM_TTL = 120000, ROOM_SHOW_MAX = 8;
 
 function browseRooms() {
   if (LOBBY_OPEN) closeLobbyPage();
@@ -2636,15 +2637,28 @@ function closeRooms() {
 
 function roomPrune() {
   if (!BROWSE) return;
-  var now = Date.now();
-  Object.keys(ROOMS).forEach(function (c) { if (now - ROOMS[c].ts > 60000) delete ROOMS[c]; });
-  roomShowHint();
+  var now = Date.now(), removed = false;
+  Object.keys(ROOMS).forEach(function (c) {
+    if (now - Number(ROOMS[c].ts) > ROOM_TTL) {
+      delete ROOMS[c];
+      // Also remove the stale retained message from the public broker.
+      if (MQ.connected) mqClear("kards6/rooms/" + c);
+      removed = true;
+    }
+  });
+  if (removed) roomShowHint();
 }
 
 function mqRoomMsg(topic, msg) {
   if (!BROWSE) return;
   if (!msg || !msg.c || !msg.n) { var c = topic.slice(topic.lastIndexOf("/") + 1); if (ROOMS[c]) { delete ROOMS[c]; roomShowHint(); } return; }
-  ROOMS[msg.c] = { n: msg.n, c: msg.c, ts: (msg.ts || Date.now()) };
+  var ts = Number(msg.ts) || Date.now();
+  if (Date.now() - ts > ROOM_TTL) {
+    // Old test rooms linger as retained MQTT messages; wipe them when seen.
+    if (MQ.connected) mqClear("kards6/rooms/" + msg.c);
+    return;
+  }
+  ROOMS[msg.c] = { n: msg.n, c: msg.c, ts: ts };
   roomShowHint();
 }
 
@@ -2653,7 +2667,7 @@ function roomShowHint() {
   var hint = document.getElementById("roomHint");
   var lpRows = document.getElementById("lpRoomRows");
   var lpHint = document.getElementById("lpRoomHint");
-  var codes = Object.keys(ROOMS).sort();
+  var codes = Object.keys(ROOMS).sort(function (a, b) { return ROOMS[b].ts - ROOMS[a].ts; }).slice(0, ROOM_SHOW_MAX);
   var html = codes.map(function (c) {
     return '<div class="rrow"><span>' + lpEsc(ROOMS[c].n) + '</span><span class="rrowc">' + c + '</span><button class="btn" onclick="joinRoom(\'' + c + '\')">JOIN</button></div>';
   }).join("");
