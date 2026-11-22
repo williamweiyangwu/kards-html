@@ -192,6 +192,8 @@
   /* online waiting room — the battlefield stays hidden until the host starts */
   #onlineWait { display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 470px; text-align: center; padding: 20px; }
   body.online-prestart #onlineWait { display: flex; }
+  /* If the lobby hub is open, it is the waiting screen — don't stack another one behind it. */
+  body.online-prestart.lobby-open #onlineWait { display: none; }
   body.online-prestart #panelTop, body.online-prestart #panelMid, body.online-prestart #panelBottom { display: none; }
   .owIcon { font-size: 46px; color: #c9b458; text-shadow: 0 3px 12px #000; }
   .owTitle { font-size: 16px; letter-spacing: 4px; color: #f0e6c8; }
@@ -755,7 +757,7 @@
   <div id="fit">
     <div id="stage">
       <header>
-        <h1>KARDS LITE<span style="font-size:9px;color:#7d865f;vertical-align:top;margin-left:6px;">v38</span></h1>
+        <h1>KARDS LITE<span style="font-size:9px;color:#7d865f;vertical-align:top;margin-left:6px;">v39</span></h1>
         <div id="turnbar">Player 1's Turn</div>
       </header>
 
@@ -2472,6 +2474,7 @@ var LOBBY_MODES = {
 
 function openLobbyPage() {
   LOBBY_OPEN = true;
+  document.body.classList.add("lobby-open");
   LOBBY_MODE = (MODE === "online") ? "online" : (MODE === "ai" ? "ai" : "local");
   var nm = document.getElementById("lpNameIn"), base = document.getElementById("nameIn");
   if (nm && base && base.value && base.value !== "Player#1") nm.value = base.value;
@@ -2506,6 +2509,7 @@ function lpPlay() {
 
 function closeLobbyPage() {
   LOBBY_OPEN = false;
+  document.body.classList.remove("lobby-open");
   var el = document.getElementById("lobbyPage");
   if (el) el.classList.remove("show");
   stopRoomWatch();
